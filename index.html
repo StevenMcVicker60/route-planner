@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6b49">
 <title>Route Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,87 +12,125 @@
 <style>
 /* VOICE  calm, practical: a driver's day sheet, nothing to learn
    IDEA   a highway sign over a day planner: green sign band, the day as a list with big hanging times
-   PICTURE the map with the numbered route, beside the day's timeline
-   COLOUR sign green + white, one route blue, red only for "late"
+   PICTURE the next stop and the map with the numbered route, then the day's timeline
+   COLOUR sign green + white, one route blue, red only for "late" and "check this"
    TYPE   Overpass (from the highway-sign lettering), tabular times */
 :root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#16201c,#e6ece9);--soft:light-dark(#5b6762,#9fb0a9);
- --line:light-dark(#dde3e0,#25302c);--field:light-dark(#f4f6f5,#18211e);
- --sign:light-dark(#0b6b49,#0c5a3e);--signink:#ffffff;--route:light-dark(#1d64d8,#5b9bff);
- --late:light-dark(#c0262d,#ff6b6b);--ok:light-dark(#0b6b49,#5fd3a0)}
+ --bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#16201c,#e6ece9);--soft:light-dark(#4d5954,#a9b8b2);
+ --line:light-dark(#dfe5e2,#26312d);--edge:light-dark(#7d8883,#66756e);--field:light-dark(#f3f6f4,#17201d);
+ --sign:#0b6b49;--btn:#1d64d8;--route:light-dark(#1d64d8,#5b9bff);--bad:#c0262d;--badtext:light-dark(#b3212a,#ff8f8f);
+ --ok:light-dark(#0b6b49,#6fd8a8);
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
-.sign{background:var(--sign);color:var(--signink);padding:22px max(4vw,16px) 20px;border-bottom:6px solid light-dark(#09553a,#083d2a)}
-.sign h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
-.sign p{margin:6px 0 0;font-size:17px;opacity:.92;max-width:60ch}
-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);padding:clamp(20px,3vw,36px) max(4vw,16px);max-width:1440px;margin:0 auto}
-h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:800}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;overflow-wrap:anywhere}
+.sign{background:var(--sign);color:#fff;padding:var(--s5) max(4vw,var(--s4));border-bottom:6px solid #08543a}
+.sign h1{margin:0;font-size:clamp(32px,4vw,48px);line-height:1.05;font-weight:800}
+.sign p{margin:var(--s2) 0 0;max-width:60ch;opacity:.95}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"status status" "input result";gap:var(--s4) var(--s6);padding:var(--s5) max(4vw,var(--s4)) var(--s7);max-width:1440px;margin:0 auto}
+#input{grid-area:input}#result,#empty{grid-area:result}#topStatus{grid-area:status}
+h2{font-size:26px;line-height:1.2;margin:0 0 var(--s3);font-weight:800}
 .muted{color:var(--soft);font-size:15px}
-.stops{display:grid;gap:10px;margin:0 0 12px;padding:0;list-style:none}
-.stop{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:"n who who who" ". time len x";gap:8px;align-items:start;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px}
-.stop .n{grid-area:n;font-weight:800;font-size:18px;text-align:center;padding-top:9px;color:var(--soft)}
-.stop .who{grid-area:who;display:grid;gap:6px}.stop .tm{grid-area:time}.stop .ln{grid-area:len}.stop .x{grid-area:x;align-self:end}
-.stop .found{font-size:13px;color:var(--soft);padding-left:4px}
-.stop .found.bad{color:var(--late);font-weight:600}
-input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
-input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+input,select,textarea,button{font:inherit;font-size:17px;color:inherit}
+input,select,textarea{width:100%;background:var(--bg);border:1.5px solid var(--edge);border-radius:var(--s2);padding:var(--s2) var(--s3);min-height:48px}
+textarea{resize:none;overflow:hidden;line-height:1.4;display:block;padding-top:11px;padding-bottom:11px}
+input[type=time]{padding-left:var(--s2);padding-right:var(--s2)}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--route);outline-offset:2px}
-input.name{font-weight:600}
-.lbl{display:block;font-size:13px;color:var(--soft);margin:0 0 2px 2px}
-.x{min-height:44px;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--soft);font-size:24px;line-height:1}
+.lbl{display:block;font-size:15px;color:var(--soft);margin:0 0 2px 2px}
+.startbox{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:var(--s2) var(--s3);background:var(--field);border:1px solid var(--line);border-radius:var(--s3);padding:var(--s3);margin-bottom:var(--s4)}
+.stops{display:grid;gap:var(--s3);margin:0 0 var(--s3);padding:0;list-style:none}
+.stop{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,1fr) 48px;grid-template-areas:"name name x" "addr addr addr" "time len len" "msg msg msg";gap:var(--s2);background:var(--field);border:1px solid var(--line);border-radius:var(--s3);padding:var(--s3)}
+.stop .nm{grid-area:name;font-weight:700}.stop .ad{grid-area:addr}.stop .tm{grid-area:time}.stop .ln{grid-area:len}.stop .x{grid-area:x}.stop .msg{grid-area:msg}
+.stop.isbad{border-color:var(--bad)}
+.msg{font-size:15px;color:var(--soft)}.msg:empty{display:none}
+.msg.bad,.msg.warn{color:var(--badtext);font-weight:700}
+.x{min-height:48px;border:0;background:none;border-radius:var(--s2);cursor:pointer;color:var(--soft);font-size:28px;line-height:1}
 .x:hover{background:var(--line);color:var(--ink)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 16px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.btn:hover{border-color:var(--soft)}
-.btn.go{background:var(--sign);border-color:var(--sign);color:#fff;font-size:19px;font-weight:800;padding:10px 24px;min-height:52px}
+.row{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.btn{min-height:48px;border-radius:10px;border:1.5px solid var(--edge);background:var(--bg);color:var(--ink);padding:var(--s2) var(--s4);font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.btn:hover{border-color:var(--ink)}
+.btn.go{background:var(--sign);border-color:var(--sign);color:#fff;font-size:20px;font-weight:800;padding:var(--s3) var(--s5);min-height:56px}
 .btn.go:disabled{opacity:.6;cursor:wait}
-.btn.blue{background:var(--route);border-color:var(--route);color:#fff}
-details.set{margin:18px 0;border:1px solid var(--line);border-radius:12px;padding:0 14px}
-details.set summary{cursor:pointer;font-weight:800;padding:12px 0;min-height:44px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-bottom:14px}
+.btn.blue{background:var(--btn);border-color:var(--btn);color:#fff}
+.btn.small{min-height:44px;padding:var(--s1) var(--s3);font-size:16px}
+select.btn{width:auto;appearance:auto}
+details.set{margin:var(--s4) 0;border:1px solid var(--line);border-radius:var(--s3);padding:0 var(--s3)}
+details.set summary{cursor:pointer;font-weight:800;padding:var(--s3) 0;min-height:48px;display:flex;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);padding-bottom:var(--s4)}
 .grid2 .wide{grid-column:1/-1}
-.check{display:flex;gap:10px;align-items:flex-start;font-size:16px}
-.check input{width:22px;min-height:22px;height:22px;margin-top:2px;flex:none}
-.paste{margin:10px 0;display:none}
-.paste.on{display:block}
-.paste textarea{min-height:130px;font-size:15px}
-.status{min-height:26px;margin:10px 0 0;font-weight:600}
-.status.bad{color:var(--late)}
-.result{position:relative}
-.result.stale>*:not(.stalebar){opacity:.45}
-.stalebar{display:none;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:600}
+.check{display:flex;gap:var(--s3);align-items:flex-start}
+.check input{width:24px;min-height:24px;height:24px;margin-top:2px;flex:none}
+.paste{margin:var(--s3) 0;display:none}.paste.on{display:block}
+.paste textarea{min-height:140px;overflow:auto;font-size:16px}
+.days{margin-top:var(--s3)}
+.planbar{margin-top:var(--s4)}
+.status{font-weight:700;margin:0}.status:empty{display:none}
+.status.bad{color:var(--badtext)}
+#topStatus{background:var(--field);border:1px solid var(--line);border-radius:var(--s3);padding:var(--s3) var(--s4)}
+.panel{border:1.5px dashed var(--edge);border-radius:var(--s3);padding:var(--s6);color:var(--soft);text-align:center;align-self:start}
+.result.stale>*:not(.stalebar){opacity:.5}
+.stalebar{display:none;background:var(--field);border:1.5px solid var(--edge);border-radius:10px;padding:var(--s3) var(--s4);margin-bottom:var(--s3);font-weight:700}
 .result.stale .stalebar{display:block}
-.save{font-size:clamp(28px,3.4vw,40px);line-height:1.08;font-weight:800;margin:0 0 6px;text-wrap:balance}
-.save b{color:var(--ok)}
-.facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 16px;font-size:17px}
+.head{font-size:clamp(30px,3.4vw,42px);line-height:1.08;font-weight:800;margin:0 0 var(--s2);text-wrap:balance}
+.head b{color:var(--ok)}.head.bad{color:var(--badtext)}
+.facts{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s5);margin:0 0 var(--s4)}
 .facts span{white-space:nowrap}.facts strong{font-variant-numeric:tabular-nums}
-#map{height:clamp(260px,38vh,420px);border-radius:14px;border:1px solid var(--line);background:var(--field);z-index:0}
+.samplebar{background:var(--field);border-left:4px solid var(--sign);padding:var(--s2) var(--s3);margin:0 0 var(--s4);font-weight:600;display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.rough{background:var(--field);border-left:4px solid var(--bad);padding:var(--s2) var(--s3);margin:0 0 var(--s4);font-weight:600}
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2) var(--s4);align-items:center;background:var(--field);border:1px solid var(--line);border-left:6px solid var(--sign);border-radius:var(--s3);padding:var(--s4);margin:0 0 var(--s4)}
+.next .k{font-size:15px;color:var(--soft);font-weight:700}
+.next .nt{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.next h3{margin:2px 0 0;font-size:21px;line-height:1.25}
+.next p{margin:0;color:var(--soft)}
+.next .go2{display:grid;gap:var(--s2);justify-items:stretch}
+.next .btn.blue{font-size:19px;min-height:56px;padding:var(--s2) var(--s5)}
+#map{height:clamp(260px,36vh,420px);border-radius:14px;border:1px solid var(--line);background:var(--field);z-index:0}
 #map.night .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
-.pin{width:30px;height:30px;border-radius:50%;background:var(--route);color:#fff;font:800 15px/30px Overpass,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.pin.home{background:var(--sign)}.pin.late{background:var(--late)}
-.day{list-style:none;margin:18px 0 0;padding:0}
-.day li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px}
-.day .t{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;line-height:1.2;padding-top:2px}
-.day .t small{display:block;font-size:13px;font-weight:600;color:var(--soft)}
-.day .what{padding:0 0 4px}
-.day .what h3{margin:0;font-size:20px;line-height:1.25}
-.day .what p{margin:2px 0 0;color:var(--soft);font-size:15px}
-.day .leg{color:var(--soft);font-size:15px}
-.day .leg .what{border-left:3px dashed var(--line);margin-left:6px;padding:8px 0 8px 18px}
-.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:2px;background:var(--field);border:1px solid var(--line);color:var(--ink);white-space:nowrap}
-.tag.late{background:var(--late);border-color:var(--late);color:#fff}
-.links{margin-top:18px}
-.note{font-size:14px;color:var(--soft);margin-top:20px;max-width:70ch}
-.sample{font-size:14px;color:var(--soft);margin:-4px 0 12px}
-.leaflet-container{font-family:Overpass,sans-serif}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){
- .grid2{grid-template-columns:minmax(0,1fr)}
- .day li{grid-template-columns:84px minmax(0,1fr);gap:10px}.day .t{font-size:20px}
+.leaflet-container{font-family:inherit}
+.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:42px!important;font-size:24px!important}
+#map.night .leaflet-control-zoom a,#map.night .leaflet-control-attribution{background:#1b2521;color:#e6ece9;border-color:#33413b}
+#map.night .leaflet-control-attribution a{color:#9cc2ff}
+.pin{width:32px;height:32px;border-radius:50%;background:var(--btn);color:#fff;font:800 16px/32px Overpass,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pin.home{background:var(--sign)}.pin.late{background:var(--bad)}.pin.done{background:#5f6b66}
+.route-line{stroke-linecap:round;stroke-linejoin:round}
+.day{list-style:none;margin:var(--s5) 0 0;padding:0}
+.day>li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:var(--s4)}
+.day .t{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;line-height:1.15;padding-top:2px}
+.day .t small{display:block;font-size:16px;font-weight:600;color:var(--soft);line-height:1.3}
+.day .what{padding:0 0 var(--s2)}
+.day h3{margin:0;font-size:21px;line-height:1.25}
+.day .what p{margin:2px 0 0;color:var(--soft)}
+.day .leg .what{border-left:3px dashed var(--edge);margin-left:var(--s2);padding:var(--s2) 0 var(--s2) var(--s4);color:var(--soft)}
+.day .acts{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}
+.day li.isdone .t,.day li.isdone h3,.day li.isdone p{opacity:.55}
+.day li.isdone h3{text-decoration:line-through}
+.tag{display:inline-block;font-size:15px;font-weight:700;border-radius:6px;padding:0 var(--s2);margin-left:6px;vertical-align:3px;background:var(--field);border:1px solid var(--edge);color:var(--ink);white-space:nowrap}
+.tag.late{background:var(--bad);border-color:var(--bad);color:#fff}
+.links{margin-top:var(--s5)}
+.note{font-size:15px;color:var(--soft);margin-top:var(--s5);max-width:70ch}
+.sample{color:var(--soft);margin:-4px 0 var(--s3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:860px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-areas:"status" "input" "result"}
+ body.has-plan main{grid-template-areas:"status" "result" "input"}
+ body.has-plan #input{border-top:1px solid var(--line);padding-top:var(--s5)}
+ .planbar{position:sticky;bottom:0;background:var(--bg);padding:var(--s3) 0;margin:var(--s3) 0 0;border-top:1px solid var(--line);z-index:5}
+ .planbar .btn.go{width:100%}
+ #empty{display:none}
 }
-@media(prefers-reduced-motion:no-preference){.result{transition:opacity .2s ease-out}}
+@media(max-width:600px){
+ .grid2,.startbox{grid-template-columns:minmax(0,1fr)}
+ .day>li{grid-template-columns:88px minmax(0,1fr);gap:var(--s3)}.day .t{font-size:22px}
+ .next{grid-template-columns:minmax(0,1fr)}
+ .head{font-size:30px}
+}
+@media(max-width:520px){
+ .day>li{grid-template-columns:minmax(0,1fr);gap:0}
+ .day>li>.t{text-align:left;font-size:24px;padding-top:var(--s2)}
+ .day>li>.t small{display:inline;margin-left:var(--s2)}
+ .day .leg>div:first-child{display:none}
+}
 </style>
 </head>
 <body>
@@ -100,45 +139,62 @@ details.set summary{cursor:pointer;font-weight:800;padding:12px 0;min-height:44p
  <p>Put in the day's stops. It finds the order with the least driving and keeps any set appointment times.</p>
 </header>
 <main>
- <section aria-labelledby="h-stops">
-  <h2 id="h-stops">Today's stops</h2>
-  <p class="sample" id="sampleNote">These are made-up sample stops. Clear them and add your own.</p>
+ <p class="status" id="topStatus" role="status" aria-live="polite"></p>
+
+ <section id="input" aria-labelledby="h-stops">
+  <h2 id="h-stops">Your stops</h2>
+  <p class="sample" id="sampleNote">These are made-up sample stops. Paste or add your own and they replace these.</p>
+  <div class="startbox">
+   <div><label class="lbl" for="homeAddr">Start from</label><textarea id="homeAddr" rows="1" autocomplete="street-address" placeholder="Home or office address"></textarea><div class="msg" id="homeMsg"></div></div>
+   <div><label class="lbl" for="leave">Leave at</label><input id="leave" type="time"></div>
+  </div>
+  <p class="muted" style="margin:0 0 var(--s3)">Leave Appointment blank when any time works.</p>
   <ol class="stops" id="stops"></ol>
   <div class="row">
    <button class="btn" id="add" type="button">+ Add a stop</button>
    <button class="btn" id="pasteBtn" type="button" aria-expanded="false">Paste from Excel</button>
+   <select class="btn" id="saved" aria-label="Add a saved place" hidden></select>
    <button class="btn" id="clear" type="button">Clear all</button>
   </div>
   <div class="paste" id="paste">
-   <label class="lbl" for="pasteBox">Copy the rows in Excel, then paste them here. Name, address, time and length can be in any order. One stop per row.</label>
-   <textarea id="pasteBox" placeholder="Lochwood site	11221 Lochwood Blvd, Dallas, TX	9:00 AM	60"></textarea>
-   <div class="row" style="margin-top:8px"><button class="btn blue" id="pasteAdd" type="button">Add these stops</button><span class="muted" id="pasteMsg"></span></div>
+   <label class="lbl" for="pasteBox">In Excel, select the rows (the heading row too, if there is one), copy, and paste here. Name, address, city, time and length can be in any columns.</label>
+   <textarea id="pasteBox" placeholder="Site	Address	City	Time	Length"></textarea>
+   <div class="row" style="margin-top:var(--s2)"><button class="btn blue" id="pasteAdd" type="button">Add these stops</button></div>
+   <p class="msg" id="pasteMsg"></p>
+   <div class="row days" id="days"></div>
   </div>
 
   <details class="set" id="settings">
    <summary>Day settings</summary>
    <div class="grid2">
-    <div class="wide"><label class="lbl" for="homeAddr">Start from</label><input id="homeAddr" autocomplete="street-address" placeholder="Home or office address"><div class="found" id="homeFound"></div></div>
-    <div><label class="lbl" for="leave">Leave at</label><input id="leave" type="time"></div>
     <div><label class="lbl" for="defLen">Usual visit length</label><select id="defLen"></select></div>
+    <div><label class="lbl" for="buffer">Parking and setup time</label><select id="buffer"></select></div>
+    <div class="wide"><label class="lbl" for="traffic">Traffic cushion (the free drive times don't know about traffic)</label><select id="traffic"></select></div>
     <label class="check wide"><input type="checkbox" id="endHome"> Come back to the start at the end of the day</label>
-    <label class="check wide"><input type="checkbox" id="fixed"> Times are set appointments (untick if they are just a guess and any order is fine)</label>
+    <label class="check wide"><input type="checkbox" id="fixed"> Times are set appointments (untick if they're only a guess and any order is fine)</label>
    </div>
   </details>
 
-  <button class="btn go" id="plan" type="button">Plan my route</button>
-  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <div class="planbar">
+   <button class="btn go" id="plan" type="button">Plan my route</button>
+   <p class="status" id="status" aria-hidden="true"></p>
+  </div>
  </section>
 
+ <div class="panel" id="empty">Your route will show here: the best order, a map, and the day hour by hour.</div>
+
  <section class="result" id="result" aria-labelledby="h-result" hidden>
-  <div class="stalebar">The stops changed. Press Plan my route again.</div>
-  <h2 class="sr" id="h-result">Best route</h2>
-  <p class="save" id="save"></p>
+  <p class="samplebar" id="sampleTop" hidden>This is a sample day with made-up stops. <a class="btn small" href="#input" id="useOwn">Put in my own stops</a></p>
+  <div class="stalebar">You changed something. Press Plan my route again to update this.</div>
+  <h2 class="sr" id="h-result">Your route</h2>
+  <p class="head" id="head"></p>
   <div class="facts" id="facts"></div>
+  <p class="rough" id="rough" hidden>Rough times: the drive-time service didn't answer, so times are estimated from straight-line distance. Plan again later for real drive times.</p>
+  <div class="next" id="next" hidden></div>
   <div id="map" role="img" aria-label="Map of the route"></div>
   <ol class="day" id="day"></ol>
   <div class="row links" id="links"></div>
-  <p class="note">Addresses are looked up with free OpenStreetMap services, and drive times assume normal traffic. The list is saved only in this browser.</p>
+  <p class="note">Drive times come from free OpenStreetMap services and include the traffic cushion from Day settings. Addresses are sent to those services to look them up. The stops and the last plan are saved only on this device.</p>
  </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous"></script>
@@ -146,10 +202,10 @@ details.set summary{cursor:pointer;font-weight:800;padding:12px 0;min-height:44p
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='route-planner-v1';
-const LATE_GRACE=120, LATE_WEIGHT=30;
+const KEY='route-planner-v2', GRACE=120, LATE_W=30;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const SAMPLE={settings:{homeAddr:'8525 Garland Rd, Dallas, TX',homeLL:[32.82325,-96.71687],leave:465,defLen:60,endHome:true,fixed:true,sample:true},
+const SAMPLE={settings:{homeAddr:'8525 Garland Rd, Dallas, TX',homeLL:[32.82325,-96.71687],leave:465,defLen:60,buffer:10,traffic:15,endHome:true,fixed:true,sample:true},
  stops:[
   {name:'Webb Chapel site',addr:'9480 Webb Chapel Rd, Dallas, TX',ll:[32.86266,-96.85938],time:null,len:60},
   {name:'Lochwood site',addr:'11221 Lochwood Blvd, Dallas, TX',ll:[32.84841,-96.68827],time:null,len:60},
@@ -158,99 +214,189 @@ const SAMPLE={settings:{homeAddr:'8525 Garland Rd, Dallas, TX',homeLL:[32.82325,
   {name:'Skillman site',addr:'5707 Skillman St, Dallas, TX',ll:[32.85775,-96.75647],time:null,len:60},
   {name:'Downtown site',addr:'1515 Young St, Dallas, TX',ll:[32.77843,-96.79709],time:600,len:90},
   {name:'Worth St site',addr:'6121 Worth St, Dallas, TX',ll:[32.81037,-96.75342],time:null,len:45}]};
+const DEFAULTS={homeAddr:'',homeLL:null,leave:480,defLen:60,buffer:10,traffic:15,endHome:true,fixed:true,sample:false};
 
 let state;
 try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!state||!state.stops)state=structuredClone(SAMPLE);
-let uid=1;state.stops.forEach(s=>s.id=uid++);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+if(!state||!Array.isArray(state.stops))state=structuredClone(SAMPLE);
+state.settings={...DEFAULTS,...state.settings};state.places=state.places||{};state.plan=null;
+let uid=Math.max(0,...state.stops.map(s=>+s.id||0))+1;state.stops.forEach(s=>{if(!s.id)s.id=uid++});
+try{const p=JSON.parse(localStorage.getItem(KEY+'-plan'));if(p&&Array.isArray(p.rows))state.plan=p}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({settings:state.settings,stops:state.stops,places:state.places}));localStorage.setItem(KEY+'-plan',JSON.stringify(state.plan))}catch(e){}};
 
-const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60)%24,mm=m%60;return `${(h+11)%12+1}:${String(mm).padStart(2,'0')} ${h<12?'AM':'PM'}`};
-const dur=sec=>{const m=Math.round(sec/60);return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60?m%60+' min':''}`.trim()};
+/* ---------- small helpers ---------- */
+const fmt=m=>{m=Math.round(m);const h=Math.floor(m/60)%24,mm=((m%60)+60)%60;return `${(h+11)%12+1}:${String(mm).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+const dur=sec=>{const m=Math.max(0,Math.round(sec/60));return m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+m%60+' min':''}`};
 const mi=m=>(m/1609.34).toFixed(m<16093?1:0)+' mi';
-const toHHMM=m=>m==null?'':`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const toHHMM=m=>m==null?'':`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
 const fromHHMM=v=>{if(!v)return null;const[h,m]=v.split(':').map(Number);return h*60+m};
-const LENS=[15,30,45,60,75,90,120,150,180,240];
-const lenOpts=sel=>LENS.map(v=>`<option value="${v}"${v===sel?' selected':''}>${v<60?v+' min':(v/60)+' hr'}</option>`).join('');
+const opts=(list,sel,lab)=>{const l=list.includes(sel)||sel==null?list:[...list,sel].sort((a,b)=>a-b);return l.map(v=>`<option value="${v}"${v===sel?' selected':''}>${lab(v)}</option>`).join('')};
+const lenLab=v=>v%60||v<60?v+' min':v/60+(v===60?' hour':' hours');
+const LENS=[15,30,45,60,75,90,120,150,180,240,300,360];
+const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r;const x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+3+'px'};
+const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+const byId=id=>state.stops.find(s=>s.id==id);
 
-/* ---------- stops list ---------- */
+/* ---------- stop list ---------- */
 function renderStops(){
- $('sampleNote').hidden=!state.settings.sample;
- $('stops').innerHTML=state.stops.map((s,i)=>`<li class="stop" data-id="${s.id}">
-  <span class="n">${i+1}</span>
-  <div class="who">
-   <input class="name" data-f="name" value="${esc(s.name)}" placeholder="Name" aria-label="Stop ${i+1} name">
-   <input data-f="addr" value="${esc(s.addr)}" placeholder="Address" aria-label="Stop ${i+1} address" autocomplete="off">
-   ${s.bad?`<div class="found bad">Couldn't find this address. Add the city and state.</div>`:s.found?`<div class="found">Found: ${esc(s.found)}</div>`:''}
-  </div>
-  <div class="tm"><label class="lbl" for="t${s.id}">Set time</label><input id="t${s.id}" type="time" data-f="time" value="${toHHMM(s.time)}"></div>
-  <div class="ln"><label class="lbl" for="l${s.id}">Length</label><select id="l${s.id}" data-f="len">${lenOpts(s.len)}</select></div>
-  <button class="x" type="button" data-del aria-label="Remove stop ${i+1}">×</button>
+ const S=state.settings;
+ $('sampleNote').hidden=!S.sample;
+ $('h-stops').textContent=state.stops.length?`Your stops (${state.stops.length})`:'Your stops';
+ $('stops').innerHTML=state.stops.map(s=>`<li class="stop${s.bad?' isbad':''}" data-id="${s.id}">
+  <textarea class="nm" rows="1" data-f="name" placeholder="Name" aria-label="Stop name">${esc(s.name)}</textarea>
+  <button class="x" type="button" data-del aria-label="Remove ${esc(s.name||'this stop')}">×</button>
+  <textarea class="ad" rows="1" data-f="addr" placeholder="Street, city, state" aria-label="Address of ${esc(s.name||'this stop')}">${esc(s.addr)}</textarea>
+  <div class="tm"><label class="lbl" for="t${s.id}">Appointment</label><input id="t${s.id}" type="time" data-f="time" value="${toHHMM(s.time)}"></div>
+  <div class="ln"><label class="lbl" for="l${s.id}">Length</label><select id="l${s.id}" data-f="len">${opts(LENS,s.len,lenLab)}</select></div>
+  <div class="msg ${s.bad?'bad':s.warn?'warn':''}">${esc(s.bad||s.warn||(s.found?'Found: '+s.found:''))}</div>
  </li>`).join('')||'<li class="muted">No stops yet. Add one or paste from Excel.</li>';
+ $('stops').querySelectorAll('textarea').forEach(grow);
+ const names=Object.values(state.places).sort((a,b)=>a.name.localeCompare(b.name));
+ $('saved').hidden=!names.length;
+ $('saved').innerHTML='<option value="">+ Saved place</option>'+names.map(p=>`<option value="${esc(norm(p.name))}">${esc(p.name)}</option>`).join('');
 }
-function touched(){state.settings.sample=false;save();$('sampleNote').hidden=true;if(!$('result').hidden)$('result').classList.add('stale')}
+function renderStart(){const S=state.settings;
+ $('homeAddr').value=S.homeAddr||'';grow($('homeAddr'));$('leave').value=toHHMM(S.leave);
+ $('homeMsg').className='msg'+(S.homeBad?' bad':'');$('homeMsg').textContent=S.homeBad||(S.homeFound?'Found: '+S.homeFound:'');
+ $('defLen').innerHTML=opts(LENS,S.defLen,lenLab);
+ $('buffer').innerHTML=opts([0,5,10,15,20,30],S.buffer,v=>v?v+' min before each visit':'None');
+ $('traffic').innerHTML=opts([0,10,15,25,40],S.traffic,v=>v?`Add ${v}% to drive times`:'None');
+ $('endHome').checked=S.endHome;$('fixed').checked=S.fixed;
+}
+function changed(){save();markStale()}
+function markStale(){const p=state.plan;$('result').classList.toggle('stale',!!p&&p.sig!==sig())}
+function leaveSample(){const S=state.settings;if(!S.sample)return false;
+ state.stops=[];S.sample=false;state.plan=null;
+ if(S.homeAddr===SAMPLE.settings.homeAddr)Object.assign(S,{homeAddr:'',homeLL:null,homeFound:'',homeBad:''});
+ if(S.leave===SAMPLE.settings.leave)S.leave=480;
+ renderStart();showResult();return true}
+$('stops').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')grow(e.target)});
+$('stops').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='TEXTAREA'){e.preventDefault();e.target.blur()}});
 $('stops').addEventListener('change',e=>{
- const li=e.target.closest('.stop');if(!li)return;const s=state.stops.find(x=>x.id==li.dataset.id);const f=e.target.dataset.f;
- if(f==='name')s.name=e.target.value.trim();
- if(f==='addr'){s.addr=e.target.value.trim();s.ll=null;s.found='';s.bad=false}
- if(f==='time')s.time=fromHHMM(e.target.value);
- if(f==='len')s.len=+e.target.value;
- touched();
+ const li=e.target.closest('.stop');if(!li)return;const s=byId(li.dataset.id),f=e.target.dataset.f,v=e.target.value;
+ if(f==='name'){s.name=v.trim();const p=state.places[norm(s.name)];if(p&&!s.addr){Object.assign(s,{addr:p.addr,ll:p.ll,found:p.found,bad:'',warn:''});renderStops()}}
+ if(f==='addr'){s.addr=v.replace(/\s*\n\s*/g,', ').trim();Object.assign(s,{ll:null,found:'',bad:'',warn:''});const m=li.querySelector('.msg');m.textContent='';m.className='msg';li.classList.remove('isbad')}
+ if(f==='time')s.time=fromHHMM(v);
+ if(f==='len')s.len=+v;
+ state.settings.sample=false;$('sampleNote').hidden=true;changed();
 });
 $('stops').addEventListener('click',e=>{
  if(!e.target.closest('[data-del]'))return;const id=e.target.closest('.stop').dataset.id;
- state.stops=state.stops.filter(s=>s.id!=id);touched();renderStops();
+ state.stops=state.stops.filter(s=>s.id!=id);state.settings.sample=false;changed();renderStops();
 });
-$('add').onclick=()=>{state.stops.push({id:uid++,name:'',addr:'',ll:null,time:null,len:state.settings.defLen});touched();renderStops();
- const ins=$('stops').querySelectorAll('.stop:last-child input');ins[0]&&ins[0].focus()};
-$('clear').onclick=()=>{if($('clear').dataset.sure){state.stops=[];delete $('clear').dataset.sure;$('clear').textContent='Clear all';touched();renderStops();$('result').hidden=true;return}
- $('clear').dataset.sure=1;$('clear').textContent='Tap again to clear';setTimeout(()=>{delete $('clear').dataset.sure;$('clear').textContent='Clear all'},3000)};
+$('add').onclick=()=>{const cleared=leaveSample();
+ state.stops.push({id:uid++,name:'',addr:'',ll:null,time:null,len:state.settings.defLen});changed();renderStops();
+ if(cleared&&!state.settings.homeAddr){setStatus('Sample stops cleared. Type where you start from, then your stops.');$('homeAddr').focus()}
+ else $('stops').querySelector('.stop:last-child .nm').focus()};
+$('saved').onchange=()=>{const p=state.places[$('saved').value];$('saved').value='';if(!p)return;const cleared=leaveSample();
+ state.stops.push({id:uid++,name:p.name,addr:p.addr,ll:p.ll,found:p.found,time:null,len:p.len||state.settings.defLen});changed();renderStops();
+ if(cleared&&!state.settings.homeAddr)setStatus('Sample stops cleared. Type where you start from.')};
+$('clear').onclick=()=>{const b=$('clear');
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to clear';setTimeout(()=>{delete b.dataset.sure;b.textContent='Clear all'},3000);return}
+ delete b.dataset.sure;b.textContent='Clear all';
+ if(!leaveSample()){state.stops=[];state.plan=null;showResult()}
+ changed();renderStops();setStatus('')};
+
+/* ---------- start and settings ---------- */
+$('homeAddr').addEventListener('input',e=>grow(e.target));
+$('homeAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
+$('homeAddr').addEventListener('change',e=>{const S=state.settings;S.homeAddr=e.target.value.replace(/\s*\n\s*/g,', ').trim();Object.assign(S,{homeLL:null,homeFound:'',homeBad:''});$('homeMsg').textContent='';changed()});
+$('leave').addEventListener('change',e=>{state.settings.leave=fromHHMM(e.target.value)??480;changed()});
+$('settings').addEventListener('change',e=>{const S=state.settings,t=e.target;
+ if(t.id==='defLen')S.defLen=+t.value;if(t.id==='buffer')S.buffer=+t.value;if(t.id==='traffic')S.traffic=+t.value;
+ if(t.id==='endHome')S.endHome=t.checked;if(t.id==='fixed')S.fixed=t.checked;changed()});
 
 /* ---------- paste from Excel ---------- */
 $('pasteBtn').onclick=()=>{const on=$('paste').classList.toggle('on');$('pasteBtn').setAttribute('aria-expanded',on);if(on)$('pasteBox').focus()};
-const TIME_RE=/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])\.?m?\.?$/i, TIME24=/^(\d{1,2}):(\d{2})(?::\d{2})?$/;
-function parseTime(c){let m=c.match(TIME_RE);if(m){let h=+m[1]%12;if(/p/i.test(m[3]))h+=12;return h*60+(+m[2]||0)}
- m=c.match(TIME24);if(m&&+m[1]<24)return +m[1]*60+ +m[2];return null}
-function parseLen(c){let m=c.match(/^(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)$/i);if(m)return Math.round(+m[1]*60);
- m=c.match(/^(\d{1,3})\s*(m|min|mins|minutes)?$/i);if(m&&+m[1]>=5&&+m[1]<=600)return +m[1];return null}
-const looksAddr=c=>/\d/.test(c)&&/[a-z]{2}/i.test(c)&&(/,/.test(c)||/\b(st|street|rd|road|ave|avenue|blvd|dr|drive|ln|lane|way|pkwy|hwy|ct|pl|circle|trail|suite)\b/i.test(c));
-function parseRows(text){
- const out=[];
- for(const line of text.split(/\r?\n/)){
-  if(!line.trim())continue;
-  const cells=(line.includes('\t')?line.split('\t'):[line]).map(c=>c.trim()).filter(Boolean);
-  const s={name:'',addr:'',time:null,len:null};const rest=[];
-  for(const c of cells){
-   if(s.time==null&&parseTime(c)!=null&&/[:apAP]/.test(c)){s.time=parseTime(c);continue}
-   if(s.len==null&&parseLen(c)!=null&&!looksAddr(c)){s.len=parseLen(c);continue}
-   if(!s.addr&&looksAddr(c)){s.addr=c;continue}
-   rest.push(c);
-  }
-  if(!s.addr&&cells.length===1&&rest.length===1){s.addr=rest.pop()}
-  s.name=rest.join(' · ');
-  if(!s.addr){if(!out.length&&s.time==null)continue;s.addr=s.name}
-  out.push(s);
- }
- return out;
+function parseTSV(text){
+ const rows=[],tab=text.includes('\t');let row=[],cell='',q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch;continue}
+  if(ch==='"'&&cell===''&&tab){q=true;continue}
+  if(tab&&ch==='\t'){row.push(cell);cell='';continue}
+  if(ch==='\r')continue;
+  if(ch==='\n'){row.push(cell);rows.push(row);row=[];cell='';continue}
+  cell+=ch}
+ row.push(cell);rows.push(row);
+ return rows.map(r=>r.map(c=>c.replace(/\s*\n\s*/g,', ').trim())).filter(r=>r.some(Boolean));
 }
+const WEEKDAY=/^(mon|tue|tues|wed|weds|thu|thur|thurs|fri|sat|sun)(day|sday|nesday|rsday|urday)?\.?$/i;
+const MONTH='jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec';
+function isDay(c){c=c.trim();if(!c)return false;
+ if(WEEKDAY.test(c))return true;
+ if(/^\d{1,2}\/\d{1,2}(\/\d{2,4})?$/.test(c)||/^\d{4}-\d{2}-\d{2}$/.test(c))return true;
+ if(new RegExp(`^(${MONTH})[a-z]*\\.?\\s+\\d{1,2}(st|nd|rd|th)?(,?\\s*\\d{4})?$`,'i').test(c))return true;
+ const w=c.split(/[\s,]+/);return w.length>1&&WEEKDAY.test(w[0])&&isDay(w.slice(1).join(' '))}
+function parseTime(c){c=c.trim();let m=c.match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])\.?\s*m?\.?$/i);
+ if(m&&+m[1]>=1&&+m[1]<=12){let h=+m[1]%12;if(/p/i.test(m[3]))h+=12;return{min:h*60+(+m[2]||0),ampm:true,raw:+m[1]}}
+ m=c.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);if(m&&+m[1]<24&&+m[2]<60){let h=+m[1];const raw=h;if(h>=1&&h<=6)h+=12;return{min:h*60+ +m[2],ampm:false,raw}}
+ return null}
+const bareHour=x=>{const m=x.trim().match(/^(\d{1,2})$/);if(!m||+m[1]<1||+m[1]>12)return null;const h=+m[1];return{min:(h<=6?h+12:h===12?12:h)*60,ampm:false,raw:h}};
+function parseRange(c){const m=c.match(/^(.+?)\s*(?:-|–|—|\bto\b)\s*(.+)$/i);if(!m)return null;
+ const a=parseTime(m[1])||bareHour(m[1]),b=parseTime(m[2])||bareHour(m[2]);if(!a||!b)return null;
+ let s=a.min,e=b.min;if(e<=s&&e+12*60>s)e+=12*60;return e>s?{start:s,len:e-s}:{start:s,len:null}}
+function parseLen(c,loose){c=c.trim().toLowerCase();let m;
+ if(m=c.match(/^(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)$/))return Math.round(+m[1]*60);
+ if(m=c.match(/^(\d+)\s*h(?:r|rs|ours?)?\s*(\d+)\s*m(?:in|ins|inutes)?$/))return +m[1]*60+ +m[2];
+ if(m=c.match(/^(\d+)\s*(m|min|mins|minutes)$/))return +m[1];
+ if(loose){if(m=c.match(/^(\d{1,2}):(\d{2})$/))return +m[1]*60+ +m[2];
+  if(/^\d+(\.\d+)?$/.test(c))return +c<=8?Math.round(+c*60):Math.round(+c)}
+ return null}
+const STATE=/^(A[LKZR]|C[AOT]|D[EC]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])$/i;
+const ZIP=/^\d{5}(-\d{4})?$/;
+const looksAddr=c=>/\d/.test(c)&&/[a-z]{2}/i.test(c)&&(/,/.test(c)||/\b(st|street|rd|road|ave|av|avenue|blvd|boulevard|dr|drive|ln|lane|way|pkwy|parkway|hwy|highway|fwy|expy|ct|court|pl|place|cir|circle|trl|trail|ter|terrace|loop|sq|plaza|suite|ste|box)\b\.?/i.test(c));
+const cityish=c=>/^[a-z][a-z .'-]{1,30}$/i.test(c)&&!WEEKDAY.test(c);
+const ROLES=[['date',/\b(date|day)\b/],['len',/length|duration|how long|hours|hrs|mins|minutes/],['zip',/zip|postal/],['state',/^state$|^st$|province/],['city',/^city$|town/],['addr',/address|street|addr/],['time',/time|start|appt|appointment|arriv/],['name',/site|location|name|school|store|client|customer|facility|account|branch|place|office|clinic|venue/]];
+function headerRoles(cells){const r=cells.map(c=>{const l=c.toLowerCase();if(!l||l.length>30)return null;for(const[k,re]of ROLES)if(re.test(l))return k;return null});
+ return r.filter(Boolean).length>=2&&!cells.some(c=>looksAddr(c)||parseTime(c))?r:null}
+function rowFromRoles(cells,roles){const s={name:'',addr:'',time:null,len:null,day:null},a={};
+ cells.forEach((c,i)=>{const k=roles[i];if(!c||!k)return;
+  if(k==='time'){const r=parseRange(c);if(r){s.time=r.start;if(r.len)s.len=r.len}else{const t=parseTime(c);if(t)s.time=t.min}}
+  else if(k==='len')s.len=parseLen(c,true);else if(k==='date')s.day=c;else if(k==='name'&&looksAddr(c)&&!roles.includes('addr')&&!a.addr)a.addr=c;else if(k==='name')s.name=s.name?s.name+' · '+c:c;else a[k]=c});
+ s.addr=[a.addr,a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');return s}
+function rowGuess(cells){const s={name:'',addr:'',time:null,len:null,day:null},used=new Set(),times=[];
+ const ne=cells.filter(Boolean);if(ne.length===1&&isDay(ne[0]))return{heading:ne[0]};
+ cells.forEach((c,i)=>{if(!c){used.add(i);return}
+  if(isDay(c)){s.day=c;used.add(i);return}
+  const r=parseRange(c);if(r){s.time=r.start;if(r.len)s.len=r.len;used.add(i);return}
+  const L=parseLen(c)??(/^\d\.\d{1,2}$/.test(c)&&+c<=8?Math.round(+c*60):null);if(L!=null){s.len=L;used.add(i);return}
+  const t=parseTime(c);if(t){times.push({i,...t});used.add(i)}});
+ if(times.length){const main=times.find(t=>t.ampm)||times[0];if(s.time==null)s.time=main.min;
+  for(const t of times)if(t!==main&&!t.ampm&&t.raw<=4&&s.len==null)s.len=t.raw*60+(t.min%60)}
+ const ai=cells.findIndex((c,i)=>!used.has(i)&&looksAddr(c));
+ if(ai>=0){const parts=[cells[ai]];used.add(ai);const tail=[];
+  for(let j=ai+1;j<cells.length&&j<=ai+3;j++){const c=cells[j];if(!c||used.has(j))break;
+   if(ZIP.test(c)||STATE.test(c)){tail.push(c);used.add(j)}else if(cityish(c)&&!tail.length&&parts.length===1){parts.push(c);used.add(j)}else break}
+  if(tail.length)parts.push(tail.join(' '));s.addr=parts.join(', ')}
+ s.name=cells.filter((c,i)=>!used.has(i)&&!/^#?\d+(\.\d+)?$/.test(c)).join(' · ');
+ return s}
+let pendingRows=null;
+function parseRows(text){const rows=parseTSV(text);if(!rows.length)return[];
+ const roles=headerRoles(rows[0]);let day=null;const out=[];
+ for(const cells of roles?rows.slice(1):rows){
+  const s=roles?rowFromRoles(cells,roles):rowGuess(cells);
+  if(s.heading){day=s.heading;continue}
+  if(!s.addr&&!s.name)continue;
+  if(!s.day)s.day=day;out.push(s)}
+ return out}
+function addRows(rows){const cleared=leaveSample();
+ for(const r of rows){const p=!r.addr&&state.places[norm(r.name)];
+  state.stops.push({id:uid++,name:r.name||r.addr.split(',')[0],addr:p?p.addr:r.addr,ll:p?p.ll:null,found:p?p.found:'',time:r.time,len:r.len||state.settings.defLen,bad:!r.addr&&!p?'Add an address for this stop.':''})}
+ const noAddr=rows.filter(r=>!r.addr&&!state.places[norm(r.name)]).length;
+ $('pasteMsg').textContent=`Added ${rows.length} stop${rows.length>1?'s':''}.`+(noAddr?` ${noAddr} need an address (shown in red).`:'')+(cleared?' The sample stops were removed.'+(state.settings.homeAddr?'':' Type where you start from at the top.'):'');
+ $('pasteBox').value='';$('days').innerHTML='';pendingRows=null;changed();renderStops();renderStart();
+ if(cleared&&!state.settings.homeAddr)$('homeAddr').focus()}
 $('pasteAdd').onclick=()=>{
  const rows=parseRows($('pasteBox').value);
  if(!rows.length){$('pasteMsg').textContent='No stops found in that text.';return}
- for(const r of rows)state.stops.push({id:uid++,name:r.name||r.addr.split(',')[0],addr:r.addr,ll:null,time:r.time,len:r.len||state.settings.defLen});
- $('pasteMsg').textContent=`Added ${rows.length} stop${rows.length>1?'s':''}.`;$('pasteBox').value='';touched();renderStops();
-};
-
-/* ---------- settings ---------- */
-function renderSettings(){const S=state.settings;
- $('homeAddr').value=S.homeAddr||'';$('leave').value=toHHMM(S.leave);$('defLen').innerHTML=lenOpts(S.defLen);
- $('endHome').checked=S.endHome;$('fixed').checked=S.fixed;$('homeFound').textContent=S.homeFound?'Found: '+S.homeFound:''}
-$('settings').addEventListener('change',e=>{const S=state.settings,t=e.target;
- if(t.id==='homeAddr'){S.homeAddr=t.value.trim();S.homeLL=null;S.homeFound=''}
- if(t.id==='leave')S.leave=fromHHMM(t.value)??480;
- if(t.id==='defLen')S.defLen=+t.value;
- if(t.id==='endHome')S.endHome=t.checked;
- if(t.id==='fixed')S.fixed=t.checked;
- touched();renderSettings()});
+ const days=[...new Set(rows.map(r=>r.day).filter(Boolean))];
+ if(days.length>1){pendingRows=rows;
+  $('pasteMsg').textContent=`That paste has ${days.length} days. Which day are you planning?`;
+  $('days').innerHTML=days.map(d=>`<button class="btn small" type="button" data-day="${esc(d)}">${esc(d)} (${rows.filter(r=>r.day===d).length})</button>`).join('')+`<button class="btn small" type="button" data-day="">All of them</button>`;return}
+ addRows(rows)};
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b||!pendingRows)return;const d=b.dataset.day;addRows(d?pendingRows.filter(r=>r.day===d):pendingRows)});
 
 /* ---------- map services (free, OpenStreetMap) ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -258,129 +404,191 @@ async function geocode(q,near){
  const u=new URL('https://photon.komoot.io/api/');u.searchParams.set('q',q);u.searchParams.set('limit','1');
  if(near){u.searchParams.set('lat',near[0]);u.searchParams.set('lon',near[1])}
  const r=await fetch(u);if(!r.ok)throw new Error('lookup');const j=await r.json();const f=j.features&&j.features[0];if(!f)return null;
- const p=f.properties;return{ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],label:[p.housenumber&&p.street?p.housenumber+' '+p.street:p.name||p.street,p.city,p.state].filter(Boolean).join(', ')};
+ const p=f.properties;return{ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],house:!!p.housenumber,
+  label:[p.housenumber&&p.street?p.housenumber+' '+p.street:p.name||p.street,p.city,p.state].filter(Boolean).join(', ')};
 }
 async function matrix(pts){
- const c=pts.map(p=>p[1]+','+p[0]).join(';');
+ const c=pts.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join(';');
  const r=await fetch(`https://router.project-osrm.org/table/v1/driving/${c}?annotations=duration,distance`);
- const j=await r.json();if(j.code!=='Ok')throw new Error('drive times');return{dur:j.durations,dist:j.distances};
-}
+ const j=await r.json();if(j.code!=='Ok')throw new Error('drive times');return{dur:j.durations,dist:j.distances}}
+function roughMatrix(pts){const dur=[],dist=[];
+ for(const a of pts){const d=[],t=[];for(const b of pts){const m=km(a,b)*1000*1.4;t.push(m);d.push(m/13.4)}dur.push(d);dist.push(t)}return{dur,dist,rough:true}}
 async function routeLine(pts){
- const c=pts.map(p=>p[1]+','+p[0]).join(';');
- const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${c}?overview=full&geometries=geojson`);
- const j=await r.json();return j.code==='Ok'?j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]):null;
-}
+ const c=pts.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join(';');
+ const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${c}?overview=simplified&geometries=geojson`);
+ const j=await r.json();return j.code==='Ok'?j.routes[0].geometry.coordinates.map(x=>[+x[1].toFixed(5),+x[0].toFixed(5)]):null}
 
 /* ---------- best order ---------- */
-function evaluate(order,M,stops,S){
- let t=S.leave*60,pos=0,drive=0,dist=0,late=0;const rows=[];
+/* points: 0 = start, 1..n = stops, n+1 = end (if coming back) */
+function evaluate(order,M,stops,C){
+ let t=C.leave*60,pos=0,drive=0,dist=0,late=0;const rows=[];
  for(const i of order){
-  const d=M.dur[pos][i+1],km=M.dist[pos][i+1];t+=d;drive+=d;dist+=km;
-  const s=stops[i],arrive=t,fx=S.fixed&&s.time!=null?s.time*60:null;let wait=0,lateBy=0;
-  if(fx!=null){if(t<fx){wait=fx-t;t=fx}else if(t>fx+LATE_GRACE){lateBy=t-fx;late+=lateBy}}
-  rows.push({i,arrive,start:t,wait,lateBy,legDur:d,legDist:km});t+=s.len*60;rows[rows.length-1].end=t;pos=i+1;
- }
- let back=null;if(S.endHome&&order.length){const d=M.dur[pos][0];back={legDur:d,legDist:M.dist[pos][0]};drive+=d;dist+=back.legDist;t+=d}
- return{order,rows,drive,dist,late,finish:t,back,cost:drive+late*LATE_WEIGHT+t*0.001};
-}
-function exact(n,M,stops,S){
- let best=null;const used=Array(n).fill(false),ord=[];
+  const d=M.dur[pos][i+1]*C.tf,m=M.dist[pos][i+1];t+=d;drive+=d;dist+=m;
+  const s=stops[i],arrive=t,ready=t+C.buffer*60,fx=C.fixed&&s.time!=null?s.time*60:null;let start=ready,wait=0,lateBy=0;
+  if(fx!=null){if(ready<fx){wait=fx-ready;start=fx}else if(ready>fx+GRACE){lateBy=ready-fx;late+=lateBy}}
+  rows.push({id:s.id,arrive,start,end:start+s.len*60,wait,lateBy,legDur:d,legDist:m});t=start+s.len*60;pos=i+1}
+ let back=null;if(C.end!=null&&order.length){const d=M.dur[pos][C.end]*C.tf;back={legDur:d,legDist:M.dist[pos][C.end]};drive+=d;dist+=back.legDist;t+=d}
+ return{order,rows,drive,dist,late,finish:t,back,cost:drive+late*LATE_W+t*0.001}}
+function exact(n,M,stops,C){let best=null;const used=Array(n).fill(false),ord=[];
  (function rec(pos,t,drive,late){
-  if(best&&drive+late*LATE_WEIGHT>=best.cost)return;
-  if(ord.length===n){const r=evaluate(ord.slice(),M,stops,S);if(!best||r.cost<best.cost)best=r;return}
-  for(let i=0;i<n;i++){if(used[i])continue;
-   const d=M.dur[pos][i+1];let t2=t+d,l2=late;const s=stops[i],fx=S.fixed&&s.time!=null?s.time*60:null;
-   if(fx!=null){if(t2<fx)t2=fx;else if(t2>fx+LATE_GRACE)l2+=t2-fx}
-   used[i]=true;ord.push(i);rec(i+1,t2+s.len*60,drive+d,l2);ord.pop();used[i]=false}
- })(0,S.leave*60,0,0);
- return best;
-}
-function improve(order,M,stops,S){
- let best=evaluate(order,M,stops,S),again=true;
+  if(best&&drive+late*LATE_W>=best.cost)return;
+  if(ord.length===n){const r=evaluate(ord.slice(),M,stops,C);if(!best||r.cost<best.cost)best=r;return}
+  for(let i=0;i<n;i++){if(used[i])continue;const d=M.dur[pos][i+1]*C.tf,s=stops[i],fx=C.fixed&&s.time!=null?s.time*60:null;
+   let st=t+d+C.buffer*60,l2=late;if(fx!=null){if(st<fx)st=fx;else if(st>fx+GRACE)l2+=st-fx}
+   used[i]=true;ord.push(i);rec(i+1,st+s.len*60,drive+d,l2);ord.pop();used[i]=false}
+ })(0,C.leave*60,0,0);return best}
+function improve(order,M,stops,C){let best=evaluate(order,M,stops,C),again=true;
  while(again){again=false;const n=best.order.length;
-  for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++){
-   const o=best.order.slice(0,i).concat(best.order.slice(i,j+1).reverse(),best.order.slice(j+1));
-   const r=evaluate(o,M,stops,S);if(r.cost<best.cost-1e-6){best=r;again=true}}
-  for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(i===j)continue;
-   const o=best.order.slice();const[x]=o.splice(i,1);o.splice(j,0,x);
-   const r=evaluate(o,M,stops,S);if(r.cost<best.cost-1e-6){best=r;again=true}}
- }
- return best;
-}
-function solve(M,stops,S){
- const n=stops.length;if(n<=9)return exact(n,M,stops,S);
- const starts=[[...Array(n).keys()]];
- const nn=[],left=new Set(starts[0]);let pos=0;while(left.size){let b=null;for(const i of left)if(b==null||M.dur[pos][i+1]<M.dur[pos][b+1])b=i;nn.push(b);left.delete(b);pos=b+1}starts.push(nn);
- for(let k=0;k<20;k++){const o=starts[0].slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}starts.push(o)}
- let best=null;for(const o of starts){const r=improve(o,M,stops,S);if(!best||r.cost<best.cost)best=r}return best;
-}
+  for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++){const o=best.order.slice(0,i).concat(best.order.slice(i,j+1).reverse(),best.order.slice(j+1));
+   const r=evaluate(o,M,stops,C);if(r.cost<best.cost-1e-6){best=r;again=true}}
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(i===j)continue;const o=best.order.slice();const[x]=o.splice(i,1);o.splice(j,0,x);
+   const r=evaluate(o,M,stops,C);if(r.cost<best.cost-1e-6){best=r;again=true}}}
+ return best}
+function solve(M,stops,C){const n=stops.length;if(n<=9)return exact(n,M,stops,C);
+ let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+ const base=[...Array(n).keys()],starts=[base];
+ const nn=[],left=new Set(base);let pos=0;while(left.size){let b=null;for(const i of left)if(b==null||M.dur[pos][i+1]<M.dur[pos][b+1])b=i;nn.push(b);left.delete(b);pos=b+1}starts.push(nn);
+ starts.push(base.slice().sort((a,b)=>(stops[a].time??1e9)-(stops[b].time??1e9)));
+ for(let k=0;k<20;k++){const o=base.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[o[i],o[j]]=[o[j],o[i]]}starts.push(o)}
+ let best=null;for(const o of starts){const r=improve(o,M,stops,C);if(!best||r.cost<best.cost)best=r}return best}
 
-/* ---------- plan ---------- */
-let map,layer;
-function setStatus(t,bad){$('status').textContent=t;$('status').classList.toggle('bad',!!bad)}
+/* ---------- planning ---------- */
+const sig=()=>JSON.stringify([state.stops.map(s=>[s.id,s.addr,s.time,s.len]),['homeAddr','leave','endHome','fixed','buffer','traffic'].map(k=>state.settings[k])]);
+function setStatus(t,bad){for(const id of['status','topStatus']){$(id).textContent=t;$(id).classList.toggle('bad',!!bad)}}
+async function locate(list){const S=state.settings;let k=0;
+ for(const s of list){if(s.ll)continue;k++;setStatus(`Finding addresses… ${k}`);
+  const g=await geocode(s.addr,S.homeLL);Object.assign(s,{bad:'',warn:'',found:''});
+  if(!g){s.bad="Couldn't find this address. Add the city and state.";continue}
+  const far=S.homeLL?km(S.homeLL,g.ll)*0.621:0;
+  if(far>200){s.bad=`The closest match is ${Math.round(far)} mi from your start (${g.label}). Check the address.`;continue}
+  s.ll=g.ll;s.found=g.label;
+  if(/^\s*\d/.test(s.addr)&&!g.house)s.warn=`Close match only: ${g.label}. Check the pin on the map.`;
+  else if(far>75)s.warn=`${Math.round(far)} mi from your start: ${g.label}. Check this is right.`;
+  if(s.name)state.places[norm(s.name)]={name:s.name,addr:s.addr,ll:s.ll,found:s.found,len:s.len};
+  await sleep(200)}}
+async function planCore(start,list,partial){
+ const S=state.settings,C={leave:start.leave,tf:1+S.traffic/100,buffer:S.buffer,fixed:S.fixed,end:S.endHome?list.length+1:null};
+ const pts=[start.ll,...list.map(s=>s.ll),...(S.endHome?[S.homeLL]:[])];
+ setStatus('Working out drive times…');
+ let M;try{M=await matrix(pts)}catch(e){M=roughMatrix(pts)}
+ const unreachable=list.filter((s,i)=>M.dur[0][i+1]==null||M.dur[i+1][0]==null);
+ if(unreachable.length){unreachable.forEach(s=>s.bad='No road route to this address. Check it.');renderStops();setStatus(`${unreachable.length} stop${unreachable.length>1?'s':''} can't be reached by road. Fix the red ones.`,true);return}
+ const best=solve(M,list,C),listed=evaluate([...list.keys()],M,list,C);
+ state.plan={sig:sig(),partial,rough:!!M.rough,start:{label:start.label,ll:start.ll,leave:start.leave},
+  rows:best.rows,back:best.back,drive:best.drive,dist:best.dist,late:best.late,finish:best.finish,listedDrive:listed.drive,line:null,made:Date.now()};
+ save();showResult(true);setStatus('');if(innerWidth<=860)$('result').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+ if(!M.rough){const line=await routeLine([start.ll,...best.order.map(i=>list[i].ll),...(S.endHome?[S.homeLL]:[])]).catch(()=>null);
+  if(line&&state.plan){state.plan.line=line;save();drawLine(true)}}}
 async function plan(){
- const S=state.settings,stops=state.stops.filter(s=>s.addr);
- if(!S.homeAddr&&!S.homeLL){$('settings').open=true;setStatus('Add a start address in Day settings.',true);$('homeAddr').focus();return}
- if(!stops.length){setStatus('Add at least one stop.',true);return}
- if(stops.length>40){setStatus('That is a lot of stops: plan 40 or fewer at a time.',true);return}
- $('plan').disabled=true;
+ const S=state.settings,list=state.stops;
+ if(!S.homeAddr&&!S.homeLL){setStatus('Type where you start from, at the top of your stops.',true);$('homeAddr').focus();return}
+ if(!list.length){setStatus('Add at least one stop.',true);return}
+ if(list.length>40){setStatus('That is a lot of stops: plan 40 or fewer at a time.',true);return}
+ const noAddr=list.filter(s=>!s.addr);if(noAddr.length){noAddr.forEach(s=>s.bad='Add an address for this stop.');renderStops();setStatus(`${noAddr.length} stop${noAddr.length>1?'s have':' has'} no address.`,true);return}
+ $('plan').disabled=true;setStatus('Finding addresses…');scrollToStatus();
  try{
-  if(!S.homeLL){setStatus('Finding the start address…');const g=await geocode(S.homeAddr);if(!g){setStatus("Couldn't find the start address. Add the city and state.",true);$('settings').open=true;return}S.homeLL=g.ll;S.homeFound=g.label;renderSettings()}
-  let bad=0,k=0;
-  for(const s of stops){if(s.ll)continue;k++;setStatus(`Finding addresses… ${k}`);
-   const g=await geocode(s.addr,S.homeLL);if(g){s.ll=g.ll;s.found=g.label;s.bad=false}else{s.bad=true;bad++}await sleep(250)}
-  save();renderStops();
-  if(bad){setStatus(`${bad} address${bad>1?'es':''} not found. Fix the red ones and plan again.`,true);return}
-  setStatus('Working out drive times…');
-  const M=await matrix([S.homeLL,...stops.map(s=>s.ll)]);
-  const best=solve(M,stops,S),listed=evaluate([...stops.keys()],M,stops,S);
-  render(best,listed,stops,S);setStatus('');
-  const line=await routeLine([S.homeLL,...best.order.map(i=>stops[i].ll),...(S.endHome?[S.homeLL]:[])]).catch(()=>null);
-  if(line&&layer)L.polyline(line,{color:getComputedStyle(document.documentElement).getPropertyValue('--route').trim()||'#1d64d8',weight:5,opacity:.85}).addTo(layer);
- }catch(e){setStatus("Couldn't reach the map service. Check the internet connection and try again.",true)}
- finally{$('plan').disabled=false}
-}
-$('plan').onclick=()=>plan().then(()=>{if(!$('result').hidden&&innerWidth<=860)$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+  if(!S.homeLL){setStatus('Finding the start address…');const g=await geocode(S.homeAddr);
+   if(!g){S.homeBad="Couldn't find the start address. Add the city and state.";renderStart();setStatus(S.homeBad,true);return}
+   S.homeLL=g.ll;S.homeFound=g.label;S.homeBad='';renderStart()}
+  await locate(list);save();renderStops();
+  const bad=list.filter(s=>s.bad).length;
+  if(bad){setStatus(`${bad} address${bad>1?'es':''} need${bad>1?'':'s'} fixing (shown in red), then plan again.`,true);return}
+  list.forEach(s=>s.done=false);
+  await planCore({label:S.homeAddr||S.homeFound,ll:S.homeLL,leave:S.leave},list,false);
+ }catch(e){setStatus("Couldn't reach the address service. Check the internet connection and try again.",true)}
+ finally{$('plan').disabled=false}}
+async function replanHere(){
+ const S=state.settings;
+ setStatus('Re-planning…');scrollToStatus();$('replan').disabled=true;
+ try{await locate(state.stops.filter(s=>!s.done&&s.addr));save();renderStops()}catch(e){}
+ const list=state.stops.filter(s=>!s.done&&s.ll&&!s.bad);
+ if(!list.length){setStatus('Every stop is ticked done.');$('replan').disabled=false;return}
+ setStatus('Finding where you are…');
+ let here=null;
+ try{here=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),no,{timeout:12000,maximumAge:120000}))}catch(e){}
+ let label='Where you are now';
+ if(!here){const lastDone=(state.plan?.rows||[]).filter(r=>byId(r.id)?.done).pop();const s=lastDone&&byId(lastDone.id);
+  here=s?s.ll:S.homeLL;label=s?`${s.name||s.addr} (couldn't get your location)`:`${S.homeFound||S.homeAddr} (couldn't get your location)`}
+ try{await planCore({label,ll:here,leave:nowMin()},list,true)}catch(e){setStatus("Couldn't reach the drive-time service. Try again in a minute.",true)}
+ finally{if($('replan'))$('replan').disabled=false}}
+function scrollToStatus(){if(innerWidth<=860)$('topStatus').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
+$('plan').onclick=plan;
 
 /* ---------- result ---------- */
-function render(best,listed,stops,S){
- const R=$('result');R.hidden=false;R.classList.remove('stale');
- const saved=Math.round((listed.drive-best.drive)/60);
- $('save').innerHTML=saved>=1?`This order saves <b>${dur(saved*60)}</b> of driving`:`Your order is already the shortest drive`;
- const late=best.rows.filter(r=>r.lateBy).length;
- $('facts').innerHTML=`<span>Driving <strong>${dur(best.drive)}</strong></span><span><strong>${mi(best.dist)}</strong></span><span>${S.endHome?'Home by':'Done at'} <strong>${fmt(best.finish/60)}</strong></span>`+(saved>=1?`<span class="muted">Listed order: ${dur(listed.drive)}</span>`:'')+(late?`<span class="tag late">${late} stop${late>1?'s':''} late</span>`:'');
- let h=`<li><div class="t">${fmt(S.leave)}</div><div class="what"><h3>Leave</h3><p>${esc(S.homeFound||S.homeAddr)}</p></div></li>`;
- best.rows.forEach((r,k)=>{const s=stops[r.i];
+const navUrl=s=>{const u=new URL('https://www.google.com/maps/dir/');u.searchParams.set('api','1');u.searchParams.set('destination',s.addr||s.ll.join(','));u.searchParams.set('travelmode','driving');return u.href};
+const appleUrl=s=>`https://maps.apple.com/?daddr=${encodeURIComponent(s.addr||s.ll.join(','))}&dirflg=d`;
+function showResult(fresh){
+ const p=state.plan,R=$('result');document.body.classList.toggle('has-plan',!!p);
+ R.hidden=!p;$('empty').hidden=!!p;if(!p)return;
+ const S=state.settings,rows=p.rows.filter(r=>byId(r.id));
+ const late=rows.filter(r=>r.lateBy),saved=Math.round((p.listedDrive-p.drive)/60);
+ const H=$('head');H.className='head'+(late.length?' bad':'');
+ H.innerHTML=late.length?`${late.length} appointment${late.length>1?'s':''} can't be made on time`:p.partial?'The rest of your day, re-planned':saved>=1?`This order saves <b>${dur(saved*60)}</b> of driving`:'Your order is already the shortest drive';
+ $('facts').innerHTML=`<span>Driving <strong>${dur(p.drive)}</strong></span><span><strong>${mi(p.dist)}</strong></span><span>${p.back?'Back by':'Done at'} <strong>${fmt(p.finish/60)}</strong></span>`+(late.length&&saved>=1?`<span>Saves ${dur(saved*60)} of driving</span>`:'')+(saved>=1&&!p.partial?`<span class="muted">Your list's order: ${dur(p.listedDrive)}</span>`:'');
+ $('rough').hidden=!p.rough;$('sampleTop').hidden=!S.sample;
+ const nx=rows.find(r=>!byId(r.id).done),N=$('next');N.hidden=!nx;
+ if(nx){const s=byId(nx.id);N.innerHTML=`<div><div class="k">Next stop</div><div class="nt">${fmt(nx.start/60)}</div><h3>${esc(s.name||s.addr)}</h3><p>${esc(s.addr)}</p></div>
+  <div class="go2"><a class="btn blue" href="${esc(navUrl(s))}" target="_blank" rel="noopener">Navigate</a><a class="btn small" href="${esc(appleUrl(s))}" target="_blank" rel="noopener">Apple Maps</a></div>`}
+ const doneEarlier=p.partial?state.stops.filter(s=>s.done&&!rows.some(r=>r.id===s.id)):[];
+ let h=(doneEarlier.length?`<li><div></div><div class="what"><p>Done earlier: ${doneEarlier.map(s=>esc(s.name||s.addr)).join(', ')}</p></div></li>`:'')+`<li><div class="t">${fmt(p.start.leave)}</div><div class="what"><h3>${p.partial?'Now':'Leave'}</h3><p>${esc(p.start.label)}</p></div></li>`;
+ rows.forEach((r,k)=>{const s=byId(r.id),fx=S.fixed&&s.time!=null;
   h+=`<li class="leg"><div></div><div class="what">${dur(r.legDur)} drive · ${mi(r.legDist)}${r.wait>=300?` · ${dur(r.wait)} to spare`:''}</div></li>`;
-  const fx=S.fixed&&s.time!=null;
-  h+=`<li><div class="t">${fmt(r.start/60)}<small>stop ${k+1}</small></div><div class="what"><h3>${esc(s.name||s.addr)}${fx?'<span class="tag">Set time</span>':''}${r.lateBy?`<span class="tag late">${dur(r.lateBy)} late</span>`:''}</h3><p>${esc(s.found||s.addr)}</p><p>Until ${fmt(r.end/60)} · ${s.len} min</p></div></li>`});
- if(best.back)h+=`<li class="leg"><div></div><div class="what">${dur(best.back.legDur)} drive · ${mi(best.back.legDist)}</div></li><li><div class="t">${fmt(best.finish/60)}</div><div class="what"><h3>Back at the start</h3></div></li>`;
+  h+=`<li class="${s.done?'isdone':''}"><div class="t">${fmt(r.start/60)}<small>stop ${k+1}</small>${S.buffer?`<small>arrive ${fmt(r.arrive/60)}</small>`:''}</div><div class="what">
+   <h3>${esc(s.name||s.addr)}${fx?'<span class="tag">Set time</span>':''}${r.lateBy?`<span class="tag late">${dur(r.lateBy)} late</span>`:''}</h3>
+   <p>${esc(s.addr)}</p>${s.warn?`<p class="msg warn">${esc(s.warn)}</p>`:''}<p>Until ${fmt(r.end/60)} · ${lenLab(s.len)}</p>
+   <div class="acts"><a class="btn small" href="${esc(navUrl(s))}" target="_blank" rel="noopener">Navigate</a><button class="btn small" type="button" data-done="${s.id}" aria-pressed="${!!s.done}">${s.done?'Undo done':'Mark done'}</button></div></div></li>`});
+ if(p.back)h+=`<li class="leg"><div></div><div class="what">${dur(p.back.legDur)} drive · ${mi(p.back.legDist)}</div></li><li><div class="t">${fmt(p.finish/60)}</div><div class="what"><h3>Back at the start</h3></div></li>`;
  $('day').innerHTML=h;
- /* Google Maps links: up to 9 stops in between per link */
- const pts=[S.homeLL,...best.order.map(i=>stops[i].ll),...(S.endHome?[S.homeLL]:[])].map(p=>p[0].toFixed(5)+','+p[1].toFixed(5));
- const parts=[];for(let i=0;i<pts.length-1;i+=10){parts.push(pts.slice(i,i+11))}
- $('links').innerHTML=parts.map((p,k)=>{const u=new URL('https://www.google.com/maps/dir/');u.searchParams.set('api','1');u.searchParams.set('origin',p[0]);u.searchParams.set('destination',p[p.length-1]);if(p.length>2)u.searchParams.set('waypoints',p.slice(1,-1).join('|'));u.searchParams.set('travelmode','driving');
-  return `<a class="btn blue" href="${esc(u.href)}" target="_blank" rel="noopener">Open in Google Maps${parts.length>1?' · part '+(k+1):''}</a>`}).join('')+`<button class="btn" type="button" id="copy">Copy the plan</button>`;
- $('copy').onclick=async()=>{const txt=[`Leave ${fmt(S.leave)}`,...best.rows.map((r,k)=>`${k+1}. ${fmt(r.start/60)}  ${stops[r.i].name||''}  ${stops[r.i].addr}`),S.endHome?`Back ${fmt(best.finish/60)}`:''].filter(Boolean).join('\n');
-  try{await navigator.clipboard.writeText(txt);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy failed'}setTimeout(()=>$('copy').textContent='Copy the plan',2000)};
- drawMap(best,stops,S);
+ /* whole-route links: Google takes up to 9 stops in between per link */
+ const route=[p.partial?p.start.ll.join(','):(S.homeAddr||p.start.ll.join(',')),...rows.filter(r=>!byId(r.id).done).map(r=>{const s=byId(r.id);return s.addr||s.ll.join(',')}),...(p.back?[S.homeAddr||S.homeLL.join(',')]:[])];
+ const parts=[];for(let i=0;i<route.length-1;i+=10)parts.push(route.slice(i,i+11));
+ $('links').innerHTML=parts.map((q,k)=>{const u=new URL('https://www.google.com/maps/dir/');u.searchParams.set('api','1');u.searchParams.set('origin',q[0]);u.searchParams.set('destination',q[q.length-1]);if(q.length>2)u.searchParams.set('waypoints',q.slice(1,-1).join('|'));u.searchParams.set('travelmode','driving');
+  return `<a class="btn" href="${esc(u.href)}" target="_blank" rel="noopener">Whole route in Google Maps${parts.length>1?' · part '+(k+1):''}</a>`}).join('')+
+  `<button class="btn" type="button" id="share">${navigator.share?'Share the plan':'Copy the plan'}</button><button class="btn" type="button" id="replan">Re-plan the rest from here</button><a class="btn" href="#input">Edit stops</a>`;
+ $('share').onclick=sharePlan;$('replan').onclick=replanHere;
+ markStale();drawMap(fresh);
 }
-function drawMap(best,stops,S){
- if(!window.L)return;
- const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
- if(!map){map=L.map('map',{scrollWheelZoom:false});
+$('day').addEventListener('click',e=>{const b=e.target.closest('[data-done]');if(!b)return;const s=byId(b.dataset.done);s.done=!s.done;save();showResult(false)});
+function planText(){const p=state.plan,S=state.settings,L=[`${p.partial?'From':'Leave'} ${fmt(p.start.leave)}: ${p.start.label}`];
+ p.rows.filter(r=>byId(r.id)).forEach((r,k)=>{const s=byId(r.id);L.push(`${k+1}. ${fmt(r.start/60)}–${fmt(r.end/60)}  ${s.name||''}${S.fixed&&s.time!=null?' (set time)':''}${r.lateBy?` LATE by ${dur(r.lateBy)}`:''}\n   ${s.addr}`)});
+ if(p.back)L.push(`Back ${fmt(p.finish/60)}`);L.push(`Driving ${dur(p.drive)}, ${mi(p.dist)}`);return L.join('\n')}
+async function sharePlan(){const b=$('share'),txt=planText(),lab=()=>navigator.share?'Share the plan':'Copy the plan';
+ if(navigator.share){try{await navigator.share({title:'Route plan',text:txt});return}catch(e){if(e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(e){b.textContent='Copy failed'}setTimeout(()=>b.textContent=lab(),2000)}
+
+/* ---------- map ---------- */
+let map,layer,lineLayer;
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
+function drawMap(fit){
+ if(!window.L){$('map').hidden=true;return}
+ const p=state.plan,S=state.settings;
+ if(!map){const touch=matchMedia('(pointer: coarse)').matches;
+  map=L.map('map',{scrollWheelZoom:false,dragging:!touch,tap:false});
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map)}
- $('map').classList.toggle('night',dark);
+ $('map').classList.toggle('night',isDark());
  if(layer)layer.remove();layer=L.layerGroup().addTo(map);
- const icon=(t,c)=>L.divIcon({className:'',html:`<div class="pin ${c||''}">${t}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
- L.marker(S.homeLL,{icon:icon('S','home'),title:'Start'}).addTo(layer);
- best.rows.forEach((r,k)=>L.marker(stops[r.i].ll,{icon:icon(k+1,r.lateBy?'late':''),title:stops[r.i].name}).addTo(layer));
- map.fitBounds(L.latLngBounds([S.homeLL,...stops.map(s=>s.ll)]),{padding:[30,30]});
- setTimeout(()=>map.invalidateSize(),50);
+ const icon=(t,c,label)=>L.divIcon({className:'',html:`<div class="pin ${c||''}" aria-label="${esc(label)}">${t}</div>`,iconSize:[32,32],iconAnchor:[16,16]});
+ L.marker(p.start.ll,{icon:icon('S','home','Start'),title:'Start'}).addTo(layer);
+ const rows=p.rows.filter(r=>byId(r.id)),pts=[p.start.ll];
+ rows.forEach((r,k)=>{const s=byId(r.id);if(!s.ll)return;pts.push(s.ll);L.marker(s.ll,{icon:icon(k+1,s.done?'done':r.lateBy?'late':'',s.name||s.addr),title:`${k+1}. ${s.name||s.addr}`}).addTo(layer)});
+ if(p.back&&S.homeLL)pts.push(S.homeLL);
+ if(fit!==false){map.invalidateSize();map.fitBounds(L.latLngBounds(pts),{padding:[36,36]})}
+ drawLine(false);
+}
+function drawLine(animate){
+ const p=state.plan;if(!map||!p||!p.line)return;
+ if(lineLayer)lineLayer.remove();
+ lineLayer=L.polyline(p.line,{color:isDark()?'#5b9bff':'#1d64d8',weight:5,opacity:.9,className:'route-line'}).addTo(map);
+ lineLayer.bringToBack();
+ const el=lineLayer.getElement&&lineLayer.getElement();
+ if(animate&&el&&!reduce&&el.getTotalLength){const len=el.getTotalLength();el.style.strokeDasharray=len;el.style.strokeDashoffset=len;el.getBoundingClientRect();
+  el.style.transition='stroke-dashoffset 900ms ease-out';el.style.strokeDashoffset='0';setTimeout(()=>{el.style.strokeDasharray='';el.style.transition=''},1000)}
 }
 
-renderSettings();renderStops();
-if(state.stops.length&&(state.settings.homeLL||state.settings.homeAddr))plan();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('useOwn').onclick=e=>{e.preventDefault();leaveSample();changed();renderStops();setStatus('');$('input').scrollIntoView({behavior:reduce?'auto':'smooth'});$('homeAddr').focus()};
+renderStart();renderStops();showResult(true);
+if(!state.plan&&state.settings.sample)plan();
 }
 </script>
 </body>
